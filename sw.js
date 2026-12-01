@@ -1,23 +1,16 @@
-// sw.js — Tema 5.3
-// Service Worker: cache del app shell y motor de sincronizacion
-// con la API Background Sync (sync). Comunica el resultado a la
-// interfaz con postMessage. La interfaz usa ademas el evento
-// "online" como alternativa para navegadores sin SyncManager.
+// sw.js — Service Worker de la demo de geolocalización.
+// Cachea el app shell, incluido ./geo-helper.js en el precaché,
+// para que la página funcione sin conexión.
 // 100% Vanilla JS. Sin librerias externas.
 // Toda la asincronia usa new Promise(), .then(), .catch() y Promise.all().
-importScripts('./db-helper.js');
 
-var CACHE_NAME = 'pwa-offline-v2';
+var CACHE_NAME = 'pwa-geo-v1';
 var APP_SHELL = [
   './',
   './index.html',
-  './db-helper.js',
-  './app.js',
   './geo-helper.js',
   './manifest.webmanifest'
 ];
-var ENDPOINT = 'https://jsonplaceholder.typicode.com/posts';
-var SYNC_TAG = 'sync-outbox';
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -67,94 +60,4 @@ self.addEventListener('fetch', function (event) {
       });
     })
   );
-});
-
-function enviarAlServidor(entry) {
-  return fetch(ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      title: entry.title,
-      body: entry.text,
-      userId: 1
-    })
-  }).then(function (response) {
-    if (!response.ok) {
-      throw new Error('El servidor respondio con estado ' + response.status);
-    }
-    return response.json();
-  });
-}
-
-function avisarClientes(mensaje) {
-  return self.clients.matchAll().then(function (clients) {
-    clients.forEach(function (client) {
-      client.postMessage(mensaje);
-    });
-  });
-}
-
-// Vacía el Outbox: por cada entrada pendiente intenta el POST.
-// Exito: se marca sincronizado y se quita del Outbox.
-// Fallo: se queda pendiente en el Outbox para el proximo intento.
-function sincronizarOutbox() {
-  return self.DBHelper.getOutbox().then(function (entries) {
-    if (!entries.length) {
-      return avisarClientes({ type: 'sync-result', sincronizados: 0, total: 0 });
-    }
-    var trabajos = entries.map(function (entry) {
-      return enviarAlServidor(entry).then(function () {
-        return self.DBHelper.deleteOutbox(entry.id).then(function () {
-          return self.DBHelper.getAllItems().then(function (items) {
-            var item = null;
-            items.forEach(function (it) {
-              if (it.id === entry.itemId) {
-                item = it;
-              }
-            });
-            if (!item) {
-              return true;
-            }
-            item.estado = 'sincronizado';
-            return self.DBHelper.updateItem(item).then(function () {
-              return true;
-            });
-          });
-        });
-      }).catch(function () {
-        // Falla: se conserva como pendiente, sin borrarla.
-        return self.DBHelper.updateOutbox({
-          id: entry.id,
-          itemId: entry.itemId,
-          title: entry.title,
-          text: entry.text,
-          createdAt: entry.createdAt,
-          estado: 'pendiente'
-        }).then(function () {
-          return false;
-        });
-      });
-    });
-    return Promise.all(trabajos).then(function (resultados) {
-      var sincronizados = 0;
-      resultados.forEach(function (ok) {
-        if (ok) {
-          sincronizados = sincronizados + 1;
-        }
-      });
-      return avisarClientes({
-        type: 'sync-result',
-        sincronizados: sincronizados,
-        total: entries.length
-      });
-    });
-  }).catch(function (err) {
-    return avisarClientes({ type: 'sync-error', message: err.message || 'Error desconocido.' });
-  });
-}
-
-self.addEventListener('sync', function (event) {
-  if (event.tag === SYNC_TAG) {
-    event.waitUntil(sincronizarOutbox());
-  }
 });

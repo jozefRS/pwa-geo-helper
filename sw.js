@@ -7,12 +7,13 @@
 // Toda la asincronia usa new Promise(), .then(), .catch() y Promise.all().
 importScripts('./db-helper.js');
 
-var CACHE_NAME = 'pwa-offline-v1';
+var CACHE_NAME = 'pwa-offline-v2';
 var APP_SHELL = [
   './',
   './index.html',
   './db-helper.js',
   './app.js',
+  './geo-helper.js',
   './manifest.webmanifest'
 ];
 var ENDPOINT = 'https://jsonplaceholder.typicode.com/posts';

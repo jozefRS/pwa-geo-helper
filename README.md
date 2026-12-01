@@ -20,7 +20,7 @@ Demo PWA en 100% Vanilla JS, sin librerías externas. Toda la asincronía usa `n
 | `db-helper.js` | Tema 5.1. Mini-wrapper con promesas para IndexedDB. Base `pwa-offline-db`, stores `items` y `outbox` (ambos con `keyPath: "id"` y `autoIncrement`). Funciones para añadir, leer, actualizar, borrar y purgar. |
 | `app.js` | Tema 5.2. Lógica de la interfaz: guarda la nota, intenta el POST, encola en el Outbox si falla, registra el Service Worker y la sincronización, escucha `postMessage` del Service Worker y el evento `online`. |
 | `geo-helper.js` | Geolocalización consciente y modular. Envuelve `getCurrentPosition()` y la consulta de permisos en promesas; tarjeta de permiso previo, precisión (`coords.accuracy`) y Plan B con selector de zona manual ante permiso denegado o TIMEOUT. |
-| `sw.js` | Tema 5.3. Service Worker: cachea el app shell, atiende el evento `sync` con etiqueta `sync-outbox`, vacía el Outbox con POSTs, marca `sincronizado` al tener éxito, conserva `pendiente` al fallar y comunica el resultado con `postMessage`. |
+| `sw.js` | Tema 5.3. Service Worker: cachea el app shell (incluye `./geo-helper.js`), atiende el evento `sync` con etiqueta `sync-outbox`, vacía el Outbox con POSTs, marca `sincronizado` al tener éxito, conserva `pendiente` al fallar y comunica el resultado con `postMessage`. |
 | `manifest.webmanifest` | Manifiesto PWA con `start_url` y `scope` relativos (`./`). Sin recursos externos. |
 | `README.md` | Este archivo. |
 
